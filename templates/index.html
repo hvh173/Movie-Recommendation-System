@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ thống Gợi ý Phim</title>
+    <style>
+        /* CSS CHUNG */
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f0f2f5; color: #333; margin: 0; padding: 20px; }
+        .container { max-width: 1100px; margin: 0 auto; }
+        
+        /* HỘP TÌM KIẾM */
+        .search-box { background: white; padding: 30px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); text-align: center; margin-bottom: 30px; }
+        h1 { color: #1a237e; margin-bottom: 20px; }
+
+        .input-wrapper {
+            position: relative;
+            display: inline-block;
+            width: 60%;
+        }
+
+        input[type="text"] { 
+            width: 100%;
+            padding: 15px; 
+            border: 2px solid #e0e0e0; 
+            border-radius: 30px; 
+            font-size: 16px; 
+            outline: none; 
+            transition: 0.3s; 
+            box-sizing: border-box;
+        }
+        input[type="text"]:focus { border-color: #3f51b5; box-shadow: 0 0 8px rgba(63, 81, 181, 0.3); }
+        #suggestions-box {
+            position: absolute;
+            top: 100%; 
+            left: 0; 
+            right: 0;
+            background: white;
+            border: 1px solid #ddd;
+            border-top: none;
+            border-radius: 0 0 15px 15px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.15);
+            list-style: none;
+            padding: 0;
+            margin: 5px 0 0 0;
+            z-index: 1000;
+            text-align: left;
+            display: none;
+            overflow: hidden;
+        }
+
+        #suggestions-box li {
+            padding: 12px 20px;
+            cursor: pointer;
+            border-bottom: 1px solid #f5f5f5;
+            font-size: 15px;
+            color: #333;
+        }
+
+        #suggestions-box li:last-child { border-bottom: none; }
+        #suggestions-box li:hover { background-color: #e8eaf6; color: #1a237e; font-weight: 600; }
+        /* ------------------------------------------------ */
+
+        button { padding: 15px 30px; background-color: #3f51b5; color: white; border: none; border-radius: 30px; cursor: pointer; font-size: 16px; font-weight: bold; margin-left: 10px; transition: 0.3s; }
+        button:hover { background-color: #303f9f; transform: scale(1.05); }
+        .error { color: #d32f2f; margin-top: 15px; font-weight: bold; background: #ffebee; padding: 10px; border-radius: 5px; display: inline-block;}
+
+        /* CSS NÚT BẤM  */
+        .action-btn { text-decoration: none; padding: 10px 20px; border-radius: 30px; font-weight: bold; display: inline-flex; align-items: center; transition: transform 0.2s; margin-right: 10px; font-size: 0.9em;}
+        .btn-trailer { background-color: #ff0000; color: white; border: 2px solid #ff0000; }
+        .btn-watch { background-color: rgba(255,255,255,0.2); color: white; border: 2px solid white; }
+        .action-btn:hover { transform: translateY(-3px); box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+
+        /*SELECTED MOVIE */
+        .selected-movie-section {
+            background: linear-gradient(135deg, #1a237e, #3f51b5);
+            color: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 40px;
+            display: flex;
+            gap: 30px;
+            box-shadow: 0 10px 25px rgba(26, 35, 126, 0.3);
+            align-items: start;
+        }
+        
+        .selected-poster { width: 200px; border-radius: 10px; box-shadow: 0 5px 15px rgba(0,0,0,0.3); border: 3px solid rgba(255,255,255,0.2); }
+        .selected-info { flex: 1; }
+        .selected-info h2 { margin-top: 0; font-size: 2.2em; text-shadow: 1px 1px 2px rgba(0,0,0,0.3); margin-bottom: 10px; }
+        .selected-meta { margin-bottom: 15px; font-size: 1.1em; color: #e8eaf6; }
+        .selected-badge { background: #ff9800; color: white; padding: 3px 10px; border-radius: 5px; font-weight: bold; margin-right: 10px; }
+        .selected-overview { line-height: 1.6; font-size: 1.05em; opacity: 0.95; margin-top: 15px; }
+
+        /*DANH SÁCH GỢI Ý */
+        .recommendation-title { font-size: 1.5em; color: #333; margin-bottom: 20px; border-left: 5px solid #ff9800; padding-left: 15px; font-weight: bold; }
+        .results-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 20px; }
+
+        /* CARD */
+        .movie-link { text-decoration: none; color: inherit; display: block; height: 100%; }
+        .movie-card { background: white; border-radius: 10px; overflow: hidden; box-shadow: 0 2px 5px rgba(0,0,0,0.05); transition: all 0.3s ease; height: 100%; display: flex; flex-direction: column; border: 1px solid transparent; }
+        .movie-card:hover { transform: translateY(-7px); box-shadow: 0 12px 20px rgba(0,0,0,0.15); border-color: #3f51b5; }
+        .movie-poster-small { width: 100%; height: 300px; object-fit: cover; border-bottom: 1px solid #eee; }
+        .card-body { padding: 15px; flex-grow: 1; display: flex; flex-direction: column; }
+        .movie-title { font-weight: 700; font-size: 1em; margin-bottom: 5px; color: #1a237e; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .movie-year { font-size: 0.85em; color: #666; }
+        .rating-star { color: #f39c12; font-weight: bold; font-size: 0.9em; float: right; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="search-box">
+        <h1>🎬 Hệ thống đề xuất phim</h1>
+        
+        <form method="POST" autocomplete="off">
+            <div class="input-wrapper">
+                <input type="text" id="search-input" name="movie_name" placeholder="Nhập tên phim..." value="{{ search }}" required>
+                <ul id="suggestions-box"></ul>
+            </div>
+            
+            <button type="submit">TÌM KIẾM</button>
+        </form>
+
+        {% if error %} <div class="error"> {{ error }}</div> {% endif %}
+    </div>
+
+    {% if current_movie %}
+        <div class="selected-movie-section">
+            {% if current_movie.poster_path and current_movie.poster_path != 'Unknown' %}
+                <img src="https://image.tmdb.org/t/p/w500{{ current_movie.poster_path }}" class="selected-poster" alt="Poster">
+            {% else %}
+                <div class="selected-poster" style="height: 300px; background: rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: center;">NO IMG</div>
+            {% endif %}
+
+            <div class="selected-info">
+                <h2>{{ current_movie.title }}</h2>
+                <div class="selected-meta">
+                    <span class="selected-badge">★ {{ current_movie.vote_average }}</span>
+                    <span>📅 {{ current_movie.release_date[:4] }}</span>
+                </div>
+                
+                <div style="margin: 15px 0;">
+                    <a href="https://www.youtube.com/results?search_query=Trailer+{{ current_movie.title }}" target="_blank" class="action-btn btn-trailer">▶ Trailer</a>
+                    <a href="https://www.google.com/search?q=watch+{{ current_movie.title }}" target="_blank" class="action-btn btn-watch">🎬 Tìm link</a>
+                </div>
+
+                <p class="selected-overview">{{ current_movie.overview }}</p>
+                <div style="margin-top: 15px; font-style: italic; font-size: 0.9em; opacity: 0.8;">
+                    🏭 SX: {{ current_movie.production_companies }}
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
+    {% if movies %}
+        <div class="recommendation-title">Phim Đề Xuất:</div>
+        
+        <div class="results-grid">
+            {% for movie in movies %}
+            <a href="/?movie_name={{ movie.title }}" class="movie-link">
+                <div class="movie-card">
+                    {% if movie.poster_path and movie.poster_path != 'Unknown' %}
+                        <img src="https://image.tmdb.org/t/p/w500{{ movie.poster_path }}" 
+                             class="movie-poster-small" loading="lazy"
+                             onerror="this.onerror=null; this.src='https://via.placeholder.com/300x450?text=No+Poster';">
+                    {% else %}
+                        <div style="height: 300px; background: #eee; display: flex; align-items: center; justify-content: center; color: #999;">NO IMG</div>
+                    {% endif %}
+                    
+                    <div class="card-body">
+                        <div class="movie-title">
+                            {{ movie.title }}
+                        </div>
+                        <div class="movie-year">
+                            {{ movie.release_date[:4] }}
+                            <span class="rating-star">★ {{ movie.vote_average }}</span>
+                        </div>
+                        <div style="font-size: 0.75em; color: #888; margin-top: 5px;">{{ movie.genres }}</div>
+                    </div>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    {% endif %}
+</div>
+
+<script>
+    const searchInput = document.getElementById('search-input');
+    const suggestionsBox = document.getElementById('suggestions-box');
+    const form = searchInput.closest('form');
+
+    searchInput.addEventListener('input', async function() {
+        const query = this.value;
+
+
+        if (query.length < 1) {
+            suggestionsBox.style.display = 'none';
+            return;
+        }
+
+        try {
+            const response = await fetch(`/api/suggest?q=${encodeURIComponent(query)}`);
+            const suggestions = await response.json();
+            suggestionsBox.innerHTML = '';
+            if (suggestions.length > 0) {
+                suggestionsBox.style.display = 'block';
+
+                suggestions.forEach(title => {
+                    const li = document.createElement('li');
+                    li.textContent = title;
+                    // Khi click vào gợi ý
+                    li.addEventListener('click', () => {
+                        searchInput.value = title; 
+                        suggestionsBox.style.display = 'none'; 
+                        form.submit();                  
+                    });
+
+                    suggestionsBox.appendChild(li);
+                });
+            } else {
+                suggestionsBox.style.display = 'none';
+            }
+
+    });
+    document.addEventListener('click', function(e) {
+        if (!searchInput.contains(e.target) && !suggestionsBox.contains(e.target)) {
+            suggestionsBox.style.display = 'none';
+        }
+    });
+</script>
+
+</body>
+</html>

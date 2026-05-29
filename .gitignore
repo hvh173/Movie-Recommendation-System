@@ -216,3 +216,5 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+TMDB_movie_dataset_v11.csv
+data_movies_cleaned1.csv
