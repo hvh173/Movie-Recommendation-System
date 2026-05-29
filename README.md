@@ -31,3 +31,9 @@
 * **Machine Learning:** `scikit-learn` (`TfidfVectorizer`, `cosine_similarity`)
 * **Web Framework:** Flask
 * **Frontend:** HTML, CSS
+
+## Giao diện Web
+<img width="866" height="511" alt="image" src="https://github.com/user-attachments/assets/612fd6f5-1170-401c-aab9-03e49fe28ffc" />
+
+<img width="866" height="673" alt="image" src="https://github.com/user-attachments/assets/39d3a458-e40c-447e-8d57-0df10109ce9d" />
+
